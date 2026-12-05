@@ -1,0 +1,13 @@
+{
+  "host": "127.0.0.1",
+  "port": 18900,
+  "auth_token": "CHANGE_ME_GENERATE_A_RANDOM_SECRET",
+  "workspace_roots": [
+    "%USERPROFILE%\\proyectos-ia"
+  ],
+  "hang_warn_sec": 90,
+  "stdin_warn_sec": 12,
+  "hang_cancel_sec": 600,
+  "hang_log_idle_sec": 180,
+  "stale_sec": 1800
+}

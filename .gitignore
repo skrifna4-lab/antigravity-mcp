@@ -1,0 +1,44 @@
+# Secrets & local runtime configuration (NEVER commit!)
+config.json
+**/config.json
+oauth_store.json
+**/oauth_store.json
+*.pem
+*.key
+*.crt
+*.p12
+.env
+.env.*
+cert.pem
+cloudflared*.yml
+**/tunnel-config.yml
+
+# Logs, PIDs, databases
+*.log
+*.log.*
+logs/
+**/logs/
+*.pid
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.build-venv/
+build/
+dist/
+*.spec
+*.exe
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
