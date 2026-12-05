@@ -23,9 +23,10 @@ echo   Directorio : %TUNNEL_DIR%
 echo   Autostart  : %SHORTCUT_PATH%
 echo.
 
-REM 1. Detener SOLO el cloudflared asociado a %TUNNEL_DIR% (NO toca otros tuneles del usuario)
+REM 1. Detener SOLO antigravity-tunnel.exe y cloudflared.exe asociados a %TUNNEL_DIR%
 echo [1/3] Deteniendo solo el tunel de AntigravityTunnel...
-powershell -NoProfile -Command "$m1 = '%TUNNEL_DIR%'.ToLower(); $m2 = [System.IO.Path]::GetFullPath('%TUNNEL_DIR%').ToLower(); Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cloudflared.exe' -and $_.CommandLine -and ($_.CommandLine.ToLower().Contains($m1) -or $_.CommandLine.ToLower().Contains($m2)) } | ForEach-Object { & taskkill /F /T /PID $_.ProcessId 2>$null | Out-Null }"
+set "LAUNCHER_EXE=%TUNNEL_DIR%\antigravity-tunnel.exe"
+powershell -NoProfile -Command "$tExe = [System.IO.Path]::GetFullPath('%LAUNCHER_EXE%').ToLower(); $m1 = '%TUNNEL_DIR%'.ToLower(); $m2 = [System.IO.Path]::GetFullPath('%TUNNEL_DIR%').ToLower(); Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -and ([System.IO.Path]::GetFullPath($_.ExecutablePath).ToLower() -eq $tExe)) -or ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -and ($_.CommandLine.ToLower().Contains($m1) -or $_.CommandLine.ToLower().Contains($m2))) } | ForEach-Object { & taskkill /F /T /PID $_.ProcessId 2>$null | Out-Null }"
 ping -n 2 127.0.0.1 >nul
 
 REM 2. Quitar acceso directo de Startup
@@ -45,6 +46,9 @@ if exist "%TUNNEL_DIR%" (
     ) else (
         set /p "KEEP_YML=Deseas conservar config.yml? [S/N, Enter=N]: "
         if /i "!KEEP_YML!"=="S" (
+            if exist "%TUNNEL_DIR%\antigravity-tunnel.exe" del /f /q "%TUNNEL_DIR%\antigravity-tunnel.exe"
+            if exist "%TUNNEL_DIR%\cloudflared.path" del /f /q "%TUNNEL_DIR%\cloudflared.path"
+            if exist "%TUNNEL_DIR%\tunnel.pid" del /f /q "%TUNNEL_DIR%\tunnel.pid"
             if exist "%TUNNEL_DIR%\cloudflared.exe" del /f /q "%TUNNEL_DIR%\cloudflared.exe"
             if exist "%TUNNEL_DIR%\run-tunnel.bat" del /f /q "%TUNNEL_DIR%\run-tunnel.bat"
             if exist "%TUNNEL_DIR%\run-quick-tunnel.bat" del /f /q "%TUNNEL_DIR%\run-quick-tunnel.bat"

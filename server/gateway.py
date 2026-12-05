@@ -522,6 +522,7 @@ def run_agentapi(args: List[str], cwd: Optional[str] = None, hub: Optional[Dict[
         errors="replace",
         timeout=30,
         shell=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     out = (proc.stdout or "").strip()
     err = (proc.stderr or "").strip()
@@ -1545,6 +1546,7 @@ def ensure_antigravity_project(project_dir: Path) -> str:
         errors="replace",
         timeout=60,
         shell=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if proc.returncode != 0:
         err_msg = (proc.stderr or proc.stdout or "").strip()[:300]
@@ -2085,6 +2087,7 @@ def _probe_service_health(
                 errors="replace",
                 timeout=1.5,
                 shell=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             ).stdout or ""
             if "cloudflared.exe" in out.lower():
                 return "listening"
@@ -2208,6 +2211,7 @@ def _get_listening_tcp_processes(hubs: Optional[List[Dict[str, Any]]] = None, fo
                 errors="replace",
                 timeout=3,
                 shell=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             ).stdout or ""
             for line in out.splitlines():
                 up = line.upper()
@@ -4007,6 +4011,7 @@ def _kill_pid_tree_and_verify(pid: int, port: Optional[int] = None, timeout_sec:
             errors="replace",
             timeout=5,
             shell=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except Exception:
         pass

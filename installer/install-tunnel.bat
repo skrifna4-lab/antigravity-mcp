@@ -149,29 +149,39 @@ set "LAUNCHER_BAT=%TUNNEL_DIR%\run-tunnel.bat"
     echo goto LOOP
 ) > "%LAUNCHER_BAT%"
 
-REM Detener instancia previa de ESTE tunel solamente
-powershell -NoProfile -Command "$m1 = '%TUNNEL_DIR%'.ToLower(); $m2 = [System.IO.Path]::GetFullPath('%TUNNEL_DIR%').ToLower(); Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cloudflared.exe' -and $_.CommandLine -and ($_.CommandLine.ToLower().Contains($m1) -or $_.CommandLine.ToLower().Contains($m2)) } | ForEach-Object { & taskkill /F /T /PID $_.ProcessId 2>$null | Out-Null }"
+set "LAUNCHER_EXE=%TUNNEL_DIR%\antigravity-tunnel.exe"
+set "LAUNCHER_CS=%~dp0tunnel_launcher.cs"
+set "CSC_BIN=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if not exist "%CSC_BIN%" set "CSC_BIN=C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+
+> "%TUNNEL_DIR%\cloudflared.path" echo %CF_BIN%
+
+REM Detener instancia previa de ESTE tunel solamente (exe y cloudflared)
+powershell -NoProfile -Command "$tExe = [System.IO.Path]::GetFullPath('%LAUNCHER_EXE%').ToLower(); $m1 = '%TUNNEL_DIR%'.ToLower(); $m2 = [System.IO.Path]::GetFullPath('%TUNNEL_DIR%').ToLower(); Get-CimInstance Win32_Process | Where-Object { ($_.ExecutablePath -and ([System.IO.Path]::GetFullPath($_.ExecutablePath).ToLower() -eq $tExe)) -or ($_.Name -eq 'cloudflared.exe' -and $_.CommandLine -and ($_.CommandLine.ToLower().Contains($m1) -or $_.CommandLine.ToLower().Contains($m2))) } | ForEach-Object { & taskkill /F /T /PID $_.ProcessId 2>$null | Out-Null }"
 ping -n 2 127.0.0.1 >nul
+
+set "USE_SILENT_EXE=0"
+if exist "%CSC_BIN%" if exist "%LAUNCHER_CS%" (
+    "%CSC_BIN%" /nologo /target:winexe /optimize+ /out:"%LAUNCHER_EXE%" "%LAUNCHER_CS%" >nul 2>&1
+    if exist "%LAUNCHER_EXE%" set "USE_SILENT_EXE=1"
+)
 
 echo [4/4] Configurando inicio automatico independiente y arrancando tunel...
 if not exist "%STARTUP_DIR%" mkdir "%STARTUP_DIR%" >nul 2>&1
-powershell -NoProfile -Command ^
-    "$ws = New-Object -ComObject WScript.Shell; " ^
-    "$sc = $ws.CreateShortcut('%SHORTCUT_PATH%'); " ^
-    "$sc.TargetPath = '%CF_BIN%'; " ^
-    "$sc.Arguments = 'tunnel --config \"%CFG_YML%\" --logfile \"%TUNNEL_LOGS%\tunnel.log\" run \"!TUNNEL_NAME!\"'; " ^
-    "$sc.WorkingDirectory = '%TUNNEL_DIR%'; " ^
-    "$sc.WindowStyle = 7; " ^
-    "$sc.Description = 'Antigravity Cloudflare Tunnel (independent)'; " ^
-    "$sc.Save()"
-
-powershell -NoProfile -Command "Start-Process -FilePath '%CF_BIN%' -ArgumentList @('tunnel', '--config', '%CFG_YML%', '--logfile', '%TUNNEL_LOGS%\tunnel.log', 'run', '!TUNNEL_NAME!') -WorkingDirectory '%TUNNEL_DIR%' -WindowStyle Hidden"
+if "%USE_SILENT_EXE%"=="1" (
+    powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('%SHORTCUT_PATH%'); $sc.TargetPath = '%LAUNCHER_EXE%'; $sc.Arguments = ''; $sc.WorkingDirectory = '%TUNNEL_DIR%'; $sc.Description = 'Antigravity Cloudflare Tunnel (silent)'; $sc.Save()"
+    powershell -NoProfile -Command "Start-Process -FilePath '%LAUNCHER_EXE%' -WorkingDirectory '%TUNNEL_DIR%'"
+) else (
+    powershell -NoProfile -Command "$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut('%SHORTCUT_PATH%'); $sc.TargetPath = '%CF_BIN%'; $sc.Arguments = 'tunnel --config \"%CFG_YML%\" --logfile \"%TUNNEL_LOGS%\tunnel.log\" run \"!TUNNEL_NAME!\"'; $sc.WorkingDirectory = '%TUNNEL_DIR%'; $sc.WindowStyle = 7; $sc.Description = 'Antigravity Cloudflare Tunnel (independent)'; $sc.Save()"
+    powershell -NoProfile -Command "Start-Process -FilePath '%CF_BIN%' -ArgumentList @('tunnel', '--config', '%CFG_YML%', '--logfile', '%TUNNEL_LOGS%\tunnel.log', 'run', '!TUNNEL_NAME!') -WorkingDirectory '%TUNNEL_DIR%' -WindowStyle Hidden"
+)
 
 echo.
 echo ============================================================
 echo   TUNEL DE CLOUDFLARE CONFIGURADO Y ACTIVO
 echo ============================================================
 echo   Tunel      : !TUNNEL_NAME! (!TUNNEL_UUID!)
+if "%USE_SILENT_EXE%"=="1" echo   Ejecutable : %LAUNCHER_EXE% (sin ventana de terminal)
 echo   Subdominio : https://!SUBDOMAIN!
 echo   Destino    : http://127.0.0.1:!TARGET_PORT!
 echo   Config     : %CFG_YML%
